@@ -1,0 +1,81 @@
+schemaVersion: 2.2.0
+metadata:
+  name: dotnet9-aspnetcore
+  version: 1.0.0
+  description: Devfile for .NET 9.0 ASP.NET Core development
+
+components:
+  # --- .NET 9 SDK container ---
+  - name: dotnet
+    container:
+      image: mcr.microsoft.com/dotnet/sdk:9.0
+      memoryLimit: 2Gi
+      mountSources: true
+      sourceMapping: /projects
+      env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: Development
+      command:
+        - /bin/sh
+      args:
+        - -c
+        - sleep infinity
+      endpoints:
+        - name: web
+          targetPort: 5000
+          exposure: public
+          protocol: http
+        - name: https
+          targetPort: 5001
+          exposure: public
+          protocol: https
+
+  # --- Debugger (VS Code / Che) ---
+  - name: vscode-extensions
+    chePlugin:
+      # Works with .NET debugging in Che or VS Code Web
+      id: ms-dotnettools.csharp/latest
+
+commands:
+  # Restore packages
+  - id: dotnet-restore
+    exec:
+      component: dotnet
+      workingDir: /projects
+      commandLine: "dotnet restore"
+      group:
+        kind: build
+        isDefault: true
+
+  # Build
+  - id: dotnet-build
+    exec:
+      component: dotnet
+      workingDir: /projects
+      commandLine: "dotnet build --no-restore"
+      group:
+        kind: build
+
+  # Run with watch (hot reload)
+  - id: run
+    exec:
+      component: dotnet
+      workingDir: /projects
+      commandLine: "dotnet watch run --urls http://0.0.0.0:5000"
+      group:
+        kind: run
+        isDefault: true
+
+  # Debug entry
+  - id: debug
+    exec:
+      component: dotnet
+      workingDir: /projects
+      commandLine: "dotnet watch run --urls http://0.0.0.0:5000"
+      group:
+        kind: debug
+        isDefault: true
+
+events:
+  postStart:
+    - dotnet-restore
